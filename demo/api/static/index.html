@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restauration de zelliges — API FastAPI</title>
+<style>
+  :root { --bg:#0a1020; --panel:#121a2e; --line:#26314d; --ink:#e8ecf5; --mute:#97a3bf; --gold:#d9a441;
+          --opencv:#338ced; --gan:#e76624; --vq:#00a888; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:22px 32px; border-bottom:1px solid var(--line); display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:22px; } header h1 span { color:var(--gold); }
+  header small { color:var(--mute); }
+  main { display:grid; grid-template-columns:420px 1fr; gap:24px; padding:24px 32px; }
+  @media (max-width:980px){ main { grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--gold); margin:0 0 12px; }
+  .stage { position:relative; width:384px; height:384px; border-radius:8px; overflow:hidden; background:#1b2440;
+           border:1px dashed var(--line); margin:0 auto; }
+  .stage canvas { position:absolute; inset:0; width:384px; height:384px; image-rendering:pixelated; }
+  #draw { cursor:crosshair; touch-action:none; }
+  .hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center;
+          color:var(--mute); font-size:14px; padding:30px; pointer-events:none; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  label { font-size:13px; color:var(--mute); }
+  button, select, input[type=number] { font:inherit; font-size:13px; color:var(--ink); background:#1b2440;
+          border:1px solid var(--line); border-radius:8px; padding:7px 11px; }
+  button { cursor:pointer; } button:hover { border-color:var(--gold); }
+  button.primary { background:var(--gold); color:#1a1200; border:none; font-weight:600; padding:10px 18px; }
+  button:disabled { opacity:.5; cursor:wait; }
+  input[type=range] { accent-color:var(--gold); }
+  .methods label { display:flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid var(--line);
+          border-radius:8px; cursor:pointer; color:var(--ink); }
+  .methods input { accent-color:var(--gold); }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  #status { margin-top:12px; font-size:13px; color:var(--mute); min-height:18px; }
+  .method-block { margin-bottom:22px; }
+  .method-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; font-weight:600; }
+  .method-head small { color:var(--mute); font-weight:400; }
+  .grid { display:flex; gap:12px; flex-wrap:wrap; }
+  figure { margin:0; text-align:center; }
+  figure img { width:192px; height:192px; image-rendering:pixelated; border-radius:6px; border:1px solid var(--line); display:block; }
+  figcaption { font-size:12px; color:var(--mute); margin-top:5px; }
+  .empty { color:var(--mute); font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Restaurer le patrimoine <span>par inpainting</span></h1>
+  <small id="health">connexion à l'API…</small>
+  <small style="margin-left:auto"><a href="/docs" style="color:var(--gold)">Documentation de l'API (/docs)</a></small>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>1. Image et zone abîmée</h2>
+    <div class="stage" id="stage">
+      <canvas id="base" width="128" height="128"></canvas>
+      <canvas id="draw" width="128" height="128"></canvas>
+      <div class="hint" id="hint">Chargez une image de zellige<br>(ou glissez-la ici), puis peignez la zone à restaurer.</div>
+    </div>
+    <div class="row"><input type="file" id="file" accept="image/*"></div>
+    <div class="row">
+      <label>Pinceau <input type="range" id="brush" min="2" max="20" value="7"></label>
+      <button id="clear">Effacer le masque</button>
+    </div>
+    <div class="row">
+      <label>Masque auto</label>
+      <select id="kind"><option value="square">carré</option><option value="irregular">irrégulier</option><option value="central">central</option></select>
+      <select id="ratio"><option value="0.1">10 %</option><option value="0.2" selected>20 %</option><option value="0.4">40 %</option></select>
+      <button id="auto">Générer</button>
+    </div>
+
+    <h2 style="margin-top:22px">2. Méthode</h2>
+    <div class="row methods">
+      <label><input type="radio" name="method" value="vqvae_pixelcnn" checked><span class="dot" style="background:var(--vq)"></span>VQ-VAE + PixelCNN</label>
+      <label><input type="radio" name="method" value="gan"><span class="dot" style="background:var(--gan)"></span>GAN</label>
+      <label><input type="radio" name="method" value="opencv"><span class="dot" style="background:var(--opencv)"></span>OpenCV</label>
+      <label><input type="radio" name="method" value="all">Comparer les 3</label>
+    </div>
+    <div class="row">
+      <label>Propositions <input type="number" id="n" min="1" max="8" value="4" style="width:60px"></label>
+      <label>Température <input type="number" id="temp" min="0.3" max="1.5" step="0.05" placeholder="auto" style="width:80px"></label>
+    </div>
+    <div class="row"><button class="primary" id="run">Restaurer</button></div>
+    <div id="status"></div>
+  </section>
+
+  <section class="panel">
+    <h2>3. Résultats</h2>
+    <div id="out"><p class="empty">Les propositions apparaîtront ici.</p></div>
+  </section>
+</main>
+
+<script>
+const S = 128, base = document.getElementById("base"), draw = document.getElementById("draw");
+const bctx = base.getContext("2d"), dctx = draw.getContext("2d");
+const $ = id => document.getElementById(id);
+const COLORS = { opencv: "var(--opencv)", gan: "var(--gan)", vqvae_pixelcnn: "var(--vq)" };
+let imageBlob = null, painting = false, last = null;
+
+fetch("/api/health").then(r => r.json()).then(h => {
+  $("health").textContent = `API prête · ${h.device} · ${h.image_size}×${h.image_size} · température PixelCNN ${h.temperature}`;
+}).catch(() => $("health").textContent = "API injoignable");
+
+function loadFile(f) {
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const s = Math.min(img.width, img.height);
+    bctx.imageSmoothingQuality = "high";
+    bctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, S, S);
+    base.toBlob(b => imageBlob = b, "image/png");
+    dctx.clearRect(0, 0, S, S);
+    $("hint").style.display = "none";
+  };
+  img.src = URL.createObjectURL(f);
+}
+$("file").onchange = e => loadFile(e.target.files[0]);
+const stage = $("stage");
+stage.ondragover = e => e.preventDefault();
+stage.ondrop = e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); };
+
+function pos(e) {
+  const r = draw.getBoundingClientRect();
+  return [(e.clientX - r.left) * S / r.width, (e.clientY - r.top) * S / r.height];
+}
+function stroke(p) {
+  dctx.strokeStyle = "rgba(255,255,255,0.85)";
+  dctx.lineWidth = +$("brush").value; dctx.lineCap = "round";
+  dctx.beginPath(); dctx.moveTo(...(last || p)); dctx.lineTo(...p); dctx.stroke();
+  last = p;
+}
+draw.onpointerdown = e => { if (!imageBlob) return; painting = true; last = null; stroke(pos(e)); };
+window.onpointerup = () => { painting = false; last = null; };
+draw.onpointermove = e => painting && stroke(pos(e));
+$("clear").onclick = () => dctx.clearRect(0, 0, S, S);
+
+$("auto").onclick = async () => {
+  const fd = new FormData();
+  fd.append("kind", $("kind").value); fd.append("ratio", $("ratio").value);
+  fd.append("seed", Math.floor(Math.random() * 1e6));
+  const r = await (await fetch("/api/mask", { method: "POST", body: fd })).json();
+  const m = new Image();
+  m.onload = () => {
+    const tmp = document.createElement("canvas"); tmp.width = tmp.height = S;
+    const t = tmp.getContext("2d"); t.drawImage(m, 0, 0);
+    const d = t.getImageData(0, 0, S, S);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const on = d.data[i] > 127;
+      d.data[i] = d.data[i+1] = d.data[i+2] = 255; d.data[i+3] = on ? 217 : 0;
+    }
+    dctx.clearRect(0, 0, S, S); dctx.putImageData(d, 0, 0);
+  };
+  m.src = r.mask;
+};
+
+function maskBlob() {
+  const src = dctx.getImageData(0, 0, S, S), tmp = document.createElement("canvas");
+  tmp.width = tmp.height = S;
+  const t = tmp.getContext("2d"), out = t.createImageData(S, S);
+  let any = false;
+  for (let i = 0; i < src.data.length; i += 4) {
+    const v = src.data[i + 3] > 20 ? 255 : 0; any ||= v > 0;
+    out.data[i] = out.data[i+1] = out.data[i+2] = v; out.data[i+3] = 255;
+  }
+  t.putImageData(out, 0, 0);
+  return new Promise(res => tmp.toBlob(b => res(any ? b : null), "image/png"));
+}
+
+const fig = (src, cap) => `<figure><img src="${src}"><figcaption>${cap}</figcaption></figure>`;
+
+$("run").onclick = async () => {
+  if (!imageBlob) return $("status").textContent = "Chargez d'abord une image.";
+  const mb = await maskBlob();
+  if (!mb) return $("status").textContent = "Peignez la zone à restaurer (ou générez un masque).";
+  const method = document.querySelector("input[name=method]:checked").value;
+  const fd = new FormData();
+  fd.append("image", imageBlob, "image.png"); fd.append("mask", mb, "mask.png");
+  fd.append("method", method); fd.append("n", $("n").value);
+  if ($("temp").value) fd.append("temperature", $("temp").value);
+  $("run").disabled = true;
+  $("status").textContent = method === "opencv" ? "Calcul…" : "Calcul… (VQ-VAE + PixelCNN : quelques secondes)";
+  try {
+    const r = await fetch("/api/inpaint", { method: "POST", body: fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || r.statusText);
+    let html = `<div class="method-block"><div class="grid">${fig(j.original, "original")}${fig(j.masked, `zone manquante · ${Math.round(j.hole_ratio * 100)} %`)}</div></div>`;
+    for (const res of j.results) {
+      html += `<div class="method-block"><div class="method-head"><span class="dot" style="background:${COLORS[res.method]}"></span>${res.label}<small>${res.seconds.toFixed(2)} s</small></div><div class="grid">`;
+      res.proposals.forEach((p, i) => html += fig(p, res.proposals.length > 1 ? `proposition ${i + 1}` : "résultat"));
+      html += `</div></div>`;
+    }
+    $("out").innerHTML = html;
+    $("status").textContent = "Terminé.";
+  } catch (e) { $("status").textContent = "Erreur : " + e.message; }
+  $("run").disabled = false;
+};
+</script>
+</body>
+</html>
