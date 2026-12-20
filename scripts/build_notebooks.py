@@ -20,6 +20,7 @@ def module_code(name):
     src = open(os.path.join(ROOT, "src", f"{name}.py")).read()
     src = re.split(r"\ndef main\(\):", src)[0]
     src = re.split(r'\nif __name__ == "__main__":', src)[0]
+    src = re.sub(r"^from src[^\n(]*\([^)]*\)", "", src, flags=re.M)
     lines = [l for l in src.splitlines()
              if not l.startswith("from src") and not l.startswith("matplotlib.use")
              and not re.match(r"^import matplotlib$", l)]
@@ -59,7 +60,7 @@ import torch.nn as nn, torch.nn.functional as F
 import matplotlib.pyplot as plt
 from IPython.display import Image as IPImage, display
 
-TRAIN = True            # False : recharge les poids déjà présents dans checkpoints/
+TRAIN = "auto"          # "auto" : n'entraîne que les modèles sans poids dans checkpoints/ ; True : tout réentraîner ; False : jamais
 MAX_MINUTES = None      # limite de temps par modèle (ex. 20 sur Colab)
 
 CONFIG = """
@@ -94,16 +95,23 @@ display(IPImage(f"{fig_dir}/masques.png", width=520))
 '''),
         md("## 2. Entraînement\nVQ-VAE (image → codes) puis PixelCNN (prédit les codes manquants), et GAN."),
         code('''
-if TRAIN:
-    vqvae = train_vqvae(cfg, device, train_imgs, val_imgs, max_minutes=MAX_MINUTES)
+def need(name):
+    return TRAIN is True or (TRAIN == "auto" and not os.path.exists(os.path.join(cfg["ckpt_dir"], f"{name}.pt")))
+
+print({k: ("à entraîner" if need(k) else "poids existants") for k in ("vqvae", "pixelcnn", "gan_G")})
 '''),
         code('''
-if TRAIN:
-    pixelcnn = train_pixelcnn(cfg, device, vqvae, train_imgs, val_imgs, max_minutes=MAX_MINUTES)
+if need("vqvae"):
+    train_vqvae(cfg, device, train_imgs, val_imgs, max_minutes=MAX_MINUTES)
 '''),
         code('''
-if TRAIN:
-    gen = train_gan(cfg, device, train_imgs, val_imgs, max_minutes=MAX_MINUTES)
+if need("pixelcnn"):
+    vqvae = Inpainter(cfg, device).vqvae
+    train_pixelcnn(cfg, device, vqvae, train_imgs, val_imgs, max_minutes=MAX_MINUTES)
+'''),
+        code('''
+if need("gan_G"):
+    train_gan(cfg, device, train_imgs, val_imgs, max_minutes=MAX_MINUTES)
 '''),
         code('''
 inp = Inpainter(cfg, device)
