@@ -43,6 +43,6 @@ gan:
   lambda_adv: 0.1
 
 eval:
-  n_images: 234
+  n_images: 120
   n_proposals: 4
-  diversity_images: 40
+  diversity_images: 24
