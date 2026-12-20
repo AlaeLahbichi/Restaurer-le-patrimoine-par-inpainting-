@@ -1,0 +1,48 @@
+seed: 42
+image_size: 128
+data_dir: data/raw/moroccan-zellige
+split_csv: data/split.csv
+ckpt_dir: checkpoints
+results_dir: results
+
+split: {train: 0.70, val: 0.15, test: 0.15}
+
+masks:
+  types: [square, irregular, central]
+  ratios: [0.10, 0.20, 0.40]
+
+vqvae:
+  hidden: 128
+  res_blocks: 2
+  embed_dim: 64
+  codebook_size: 512
+  beta: 0.25
+  ema_decay: 0.99
+  batch_size: 32
+  lr: 2.0e-4
+  epochs: 100
+
+pixelcnn:
+  channels: 128
+  layers: 12
+  cond_channels: 128
+  batch_size: 32
+  lr: 3.0e-4
+  epochs: 80
+  temperature: 1.0
+  code_dilation: 1
+
+gan:
+  base: 48
+  batch_size: 16
+  lr_g: 2.0e-4
+  lr_d: 2.0e-4
+  epochs: 80
+  lambda_hole: 6.0
+  lambda_valid: 1.0
+  lambda_adv: 0.1
+
+eval:
+  n_images: 234
+  n_proposals: 4
+  diversity_images: 40

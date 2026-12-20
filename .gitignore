@@ -1,0 +1,22 @@
+# données et modèles lourds (jamais dans Git)
+data/raw/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+
+# environnement
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+.gradio/
+
+# outils
+graphify-out/
+
+# fichiers personnels hors projet
+Projet_etudiant_IA_generative_visuelle.pdf
+WhatsApp*.jpeg
+rapport/compterendu_*

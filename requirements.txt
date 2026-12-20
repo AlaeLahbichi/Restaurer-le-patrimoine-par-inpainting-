@@ -1,0 +1,13 @@
+torch>=2.2
+torchvision>=0.17
+numpy
+opencv-python-headless
+pillow
+scikit-image
+lpips
+matplotlib
+pandas
+pyyaml
+tqdm
+kagglehub
+gradio>=4.40
