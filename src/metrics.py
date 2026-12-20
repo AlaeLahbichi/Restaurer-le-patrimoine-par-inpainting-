@@ -1,4 +1,5 @@
 import itertools
+import os
 
 import lpips
 import numpy as np
@@ -10,7 +11,10 @@ _LPIPS = {}
 
 def get_lpips(device):
     if device.type not in _LPIPS:
-        _LPIPS[device.type] = lpips.LPIPS(net="alex", verbose=False).to(device).eval()
+        net = lpips.LPIPS(net="alex", pretrained=False, verbose=False)
+        path = os.path.join(os.path.dirname(lpips.__file__), "weights", "v0.1", "alex.pth")
+        net.load_state_dict(torch.load(path, map_location="cpu", weights_only=False), strict=False)
+        _LPIPS[device.type] = net.to(device).eval()
     return _LPIPS[device.type]
 
 
