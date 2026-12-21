@@ -101,6 +101,8 @@ def efficiency(cfg, device, inp, test_imgs, n=16):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="configs/default.yaml")
+    ap.add_argument("--reuse-temperature", action="store_true",
+                    help="reprend la température de results/temperature.csv au lieu de la recalculer")
     a = ap.parse_args()
     cfg = load_config(a.config)
     seed_everything(cfg["seed"])
@@ -110,8 +112,14 @@ def main():
     val = load_split(df, cfg["data_dir"], "val", cfg["image_size"])
     inp = Inpainter(cfg, device)
     out = ensure_dir(cfg["results_dir"])
-    temp_df, best = select_temperature(cfg, device, inp, val)
-    temp_df.to_csv(os.path.join(out, "temperature.csv"), index=False)
+    tpath = os.path.join(out, "temperature.csv")
+    if a.reuse_temperature and os.path.exists(tpath):
+        temp_df = pd.read_csv(tpath)
+        best = float(temp_df.loc[temp_df.lpips.idxmin(), "temperature"])
+        cfg["pixelcnn"]["temperature"] = best
+    else:
+        temp_df, best = select_temperature(cfg, device, inp, val)
+        temp_df.to_csv(tpath, index=False)
     print("température retenue :", best)
     per_image, agg = evaluate(cfg, device, inp, test)
     per_image.to_csv(os.path.join(out, "metrics_per_image.csv"), index=False)
