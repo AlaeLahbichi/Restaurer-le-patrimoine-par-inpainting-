@@ -1,0 +1,19 @@
+device=mps train=1092 val=234
+PixelCNN: 7.24 M paramètres
+[pixelcnn] ep 1 nll 6.229 val_nll 6.219 val_acc 0.009
+[pixelcnn] ep 6 nll 6.063 val_nll 6.068 val_acc 0.016
+[pixelcnn] ep 11 nll 5.652 val_nll 5.700 val_acc 0.046
+[pixelcnn] ep 16 nll 5.323 val_nll 5.384 val_acc 0.072
+[pixelcnn] ep 21 nll 5.129 val_nll 5.172 val_acc 0.082
+[pixelcnn] ep 26 nll 4.930 val_nll 5.004 val_acc 0.091
+[pixelcnn] ep 31 nll 4.821 val_nll 4.907 val_acc 0.094
+[pixelcnn] ep 36 nll 4.731 val_nll 4.846 val_acc 0.101
+[pixelcnn] ep 41 nll 4.617 val_nll 4.778 val_acc 0.104
+[pixelcnn] ep 46 nll 4.582 val_nll 4.734 val_acc 0.108
+[pixelcnn] ep 51 nll 4.512 val_nll 4.704 val_acc 0.110
+[pixelcnn] ep 56 nll 4.486 val_nll 4.681 val_acc 0.111
+[pixelcnn] ep 61 nll 4.457 val_nll 4.661 val_acc 0.113
+[pixelcnn] ep 66 nll 4.432 val_nll 4.646 val_acc 0.114
+[pixelcnn] ep 71 nll 4.404 val_nll 4.642 val_acc 0.114
+[pixelcnn] ep 76 nll 4.428 val_nll 4.637 val_acc 0.114
+[pixelcnn] ep 80 nll 4.406 val_nll 4.638 val_acc 0.114

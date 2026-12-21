@@ -1,0 +1,23 @@
+device=mps train=1092 val=234
+VQ-VAE: 1.15 M paramètres
+[vqvae] ep 1 loss 0.3630 val_mse 0.3278 ppl 3
+[vqvae] ep 6 loss 0.1641 val_mse 0.1425 ppl 13
+[vqvae] ep 11 loss 0.1241 val_mse 0.1011 ppl 28
+[vqvae] ep 16 loss 0.0741 val_mse 0.0651 ppl 446
+[vqvae] ep 21 loss 0.0651 val_mse 0.0548 ppl 447
+[vqvae] ep 26 loss 0.0616 val_mse 0.0509 ppl 453
+[vqvae] ep 31 loss 0.0599 val_mse 0.0487 ppl 457
+[vqvae] ep 36 loss 0.0601 val_mse 0.0476 ppl 452
+[vqvae] ep 41 loss 0.0599 val_mse 0.0458 ppl 422
+[vqvae] ep 46 loss 0.0596 val_mse 0.0450 ppl 402
+[vqvae] ep 51 loss 0.0604 val_mse 0.0440 ppl 456
+[vqvae] ep 56 loss 0.0621 val_mse 0.0434 ppl 445
+[vqvae] ep 61 loss 0.0637 val_mse 0.0428 ppl 425
+[vqvae] ep 66 loss 0.0660 val_mse 0.0420 ppl 417
+[vqvae] ep 71 loss 0.0671 val_mse 0.0418 ppl 372
+[vqvae] ep 76 loss 0.0684 val_mse 0.0411 ppl 429
+[vqvae] ep 81 loss 0.0696 val_mse 0.0406 ppl 439
+[vqvae] ep 86 loss 0.0708 val_mse 0.0402 ppl 404
+[vqvae] ep 91 loss 0.0716 val_mse 0.0397 ppl 424
+[vqvae] ep 96 loss 0.0718 val_mse 0.0399 ppl 420
+[vqvae] ep 100 loss 0.0726 val_mse 0.0389 ppl 441

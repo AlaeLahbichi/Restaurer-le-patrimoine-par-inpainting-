@@ -1,0 +1,29 @@
+température retenue : 1.0
+/Users/alaethelegend/Desktop/Projets.nosync/Projet_Vision_Vendredi/.venv/lib/python3.12/site-packages/torchvision/models/_utils.py:207: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/Users/alaethelegend/Desktop/Projets.nosync/Projet_Vision_Vendredi/.venv/lib/python3.12/site-packages/torchvision/models/_utils.py:222: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+[eval] square 10% done
+[eval] square 20% done
+[eval] square 40% done
+[eval] irregular 10% done
+[eval] irregular 20% done
+[eval] irregular 40% done
+[eval] central 10% done
+[eval] central 20% done
+[eval] central 40% done
+                      psnr_hole    ssim   lpips  diversity_lpips
+method         ratio                                            
+gan            0.1      12.4901  0.9232  0.0563           0.0037
+               0.2      12.2010  0.8395  0.1213           0.0075
+               0.4      11.9566  0.6650  0.2382           0.0165
+opencv         0.1      12.2977  0.9126  0.0990           0.0000
+               0.2      11.9962  0.8198  0.1953           0.0000
+               0.4      11.7958  0.6343  0.3620           0.0000
+vqvae_pixelcnn 0.1       9.5611  0.8919  0.0678           0.0478
+               0.2       9.4382  0.7855  0.1289           0.0916
+               0.4       9.3014  0.5716  0.2437           0.1796
+           method  params_M  seconds_4_proposals    memory_MB
+0          opencv  0.000000             0.003041      0.00000
+1             gan  9.694659             0.019222  14156.28125
+2  vqvae_pixelcnn  8.398275             3.139826  13085.21875

@@ -92,15 +92,16 @@ def fig_proposals(inp, imgs, cfg, device, path, idx=(5, 29), kind="square", rati
 def fig_metrics_vs_ratio(agg, path):
     s = agg.groupby(["method", "ratio"])[["psnr_hole", "ssim", "lpips"]].mean().reset_index()
     specs = [("psnr_hole", "PSNR dans le trou (dB) ↑"), ("ssim", "SSIM image entière ↑"), ("lpips", "LPIPS ↓")]
-    fig, axes = plt.subplots(1, 3, figsize=(11, 3.4))
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.8))
     for ax, (col, title) in zip(axes, specs):
         for meth in METHODS:
             d = s[s.method == meth]
             ax.plot(d.ratio * 100, d[col], color=COLORS[meth], lw=2, marker="o", ms=7,
                     markeredgecolor="white", markeredgewidth=2, label=LABELS[meth])
         ax.set_title(title); ax.set_xlabel("taille de la zone manquante (%)"); ax.set_xticks([10, 20, 40])
-    axes[0].legend(loc="upper right", fontsize=9)
-    fig.tight_layout(); fig.savefig(path); plt.close(fig)
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="upper center", ncol=3, fontsize=9.5, frameon=False, bbox_to_anchor=(0.5, 1.0))
+    fig.tight_layout(rect=(0, 0, 1, 0.9)); fig.savefig(path); plt.close(fig)
 
 
 def fig_diversity(agg, path):
