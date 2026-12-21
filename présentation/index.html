@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restauration du patrimoine par inpainting — Soutenance</title>
+<style>
+:root{
+  --bg:#0a1020; --bg2:#101a33; --ink:#f3efe6; --ink2:#b9c0d0; --ink3:#7f8aa3;
+  --gold:#d9a441; --green:#0f8a64; --blue:#2f6fd6; --terra:#c2553a;
+  --c-opencv:#338ced; --c-gan:#e76624; --c-vq:#00a888;
+  --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.12);
+  --serif:"Cambria","Georgia",serif; --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+#bg3d{position:fixed;inset:0;z-index:0;display:block}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 70% 40%,rgba(10,16,32,0) 0%,rgba(10,16,32,.55) 55%,rgba(10,16,32,.92) 100%)}
+.deck{position:fixed;inset:0;z-index:2}
+.slide{position:absolute;inset:0;padding:6.5vh 6vw 9vh;display:flex;flex-direction:column;justify-content:center;
+  opacity:0;visibility:hidden;transform:translateY(24px) scale(.985);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1),visibility 0s .7s}
+.slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.slide.active .rise{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+.slide.active .rise:nth-child(2){animation-delay:.08s}.slide.active .rise:nth-child(3){animation-delay:.16s}
+.slide.active .rise:nth-child(4){animation-delay:.24s}.slide.active .rise:nth-child(5){animation-delay:.32s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.kicker{font-size:clamp(11px,1.05vw,15px);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:1.6vh;display:flex;align-items:center;gap:12px}
+.kicker::before{content:"";width:34px;height:2px;background:var(--gold);border-radius:2px}
+h1{font-family:var(--serif);font-size:clamp(34px,4.6vw,76px);line-height:1.05;font-weight:700;letter-spacing:-.01em}
+h2{font-family:var(--serif);font-size:clamp(26px,3vw,48px);line-height:1.1;font-weight:700;margin-bottom:3vh;max-width:22ch}
+h2.wide{max-width:none}
+h3{font-size:clamp(15px,1.35vw,21px);font-weight:650;margin-bottom:.8vh}
+p,li{font-size:clamp(14px,1.25vw,20px);line-height:1.5;color:var(--ink2)}
+strong{color:var(--ink);font-weight:650}
+.gold{color:var(--gold)}
+.lead{font-size:clamp(16px,1.55vw,25px);color:var(--ink2);max-width:52ch;line-height:1.45}
+.grid{display:grid;gap:2vw}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.g-5-7{grid-template-columns:5fr 7fr}.g-7-5{grid-template-columns:7fr 5fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2.4vh 1.6vw;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card.accent{border-top:3px solid var(--gold)}
+.card .tag{display:inline-block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;border-radius:99px;margin-bottom:1.2vh;font-weight:700}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+ul.clean{list-style:none}ul.clean li{padding:.55vh 0 .55vh 1.6em;position:relative}
+ul.clean li::before{content:"";position:absolute;left:0;top:.95em;width:.7em;height:.7em;transform:translateY(-50%) rotate(45deg);background:var(--gold);border-radius:2px}
+.figure{background:#fff;border-radius:14px;padding:10px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.figure img{display:block;width:100%;height:auto;border-radius:8px;max-height:62vh;object-fit:contain}
+.cap{font-size:clamp(11px,.95vw,14px);color:var(--ink3);margin-top:1vh;font-style:italic}
+.stat{display:flex;flex-direction:column;gap:.4vh}
+.stat .num{font-family:var(--serif);font-size:clamp(30px,3.6vw,60px);font-weight:700;line-height:1;color:var(--ink)}
+.stat .lbl{font-size:clamp(12px,1vw,16px);color:var(--ink3);letter-spacing:.02em}
+table.res{width:100%;border-collapse:separate;border-spacing:0;font-size:clamp(12px,1.05vw,17px)}
+table.res th{font-weight:600;color:var(--ink3);text-align:right;padding:1vh .9vw;border-bottom:1px solid var(--line);font-size:.88em;letter-spacing:.04em}
+table.res th:first-child,table.res td:first-child{text-align:left}
+table.res td{padding:1.05vh .9vw;text-align:right;border-bottom:1px solid rgba(255,255,255,.06);font-variant-numeric:tabular-nums;color:var(--ink2)}
+table.res td.best{color:var(--ink);font-weight:700}
+table.res td.best::after{content:" ●";color:var(--gold);font-size:.7em;vertical-align:middle}
+.pipeline{display:flex;align-items:stretch;gap:.8vw;flex-wrap:nowrap}
+.pipeline .step{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.8vh 1vw;text-align:center;position:relative}
+.pipeline .step b{display:block;font-size:clamp(13px,1.15vw,18px);color:var(--ink);margin-bottom:.6vh}
+.pipeline .step span{font-size:clamp(11px,.95vw,15px);color:var(--ink3);line-height:1.35;display:block}
+.pipeline .arrow{align-self:center;color:var(--gold);font-size:clamp(18px,1.8vw,28px)}
+.codegrid{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;width:min(34vw,56vh);aspect-ratio:1}
+.codegrid i{border-radius:3px;background:var(--c);transition:transform .35s,opacity .35s}
+.codegrid i.hole{background:rgba(255,255,255,.08);outline:1px dashed rgba(255,255,255,.22)}
+.codegrid i.pop{animation:pop .35s ease}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.hero-team{display:flex;gap:2.5vw;margin-top:5vh;flex-wrap:wrap}
+.hero-team div{font-size:clamp(14px,1.2vw,19px);color:var(--ink)}
+.hero-team small{display:block;color:var(--ink3);font-size:.8em;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.4vh}
+.logos{position:absolute;top:5vh;right:5vw;display:flex;gap:18px;align-items:center;background:rgba(255,255,255,.92);padding:10px 16px;border-radius:12px}
+.logos img{height:clamp(26px,3.6vh,42px);width:auto}
+.chrome{position:fixed;z-index:3;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.06)}
+.chrome .bar{height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--gold));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.footer{position:fixed;z-index:3;bottom:16px;left:6vw;right:6vw;display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);letter-spacing:.08em;pointer-events:none}
+.nav{position:fixed;z-index:4;bottom:12px;right:2vw;display:flex;gap:6px}
+.nav button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;font-size:15px}
+.nav button:hover{background:rgba(255,255,255,.14)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;font-size:clamp(12px,1vw,15px);color:var(--ink2);background:rgba(255,255,255,.04)}
+.mono{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:.92em;color:#9fd3c7}
+.tree{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:clamp(11px,1vw,15px);line-height:1.65;color:var(--ink2);white-space:pre}
+.tree b{color:var(--gold);font-weight:600}
+.center{text-align:center;align-items:center}
+.big-q{font-family:var(--serif);font-size:clamp(40px,6vw,100px);font-weight:700}
+.muted{color:var(--ink3)}
+.mt1{margin-top:1.5vh}.mt2{margin-top:3vh}.mt3{margin-top:5vh}
+.help{position:fixed;z-index:5;top:14px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--ink3);background:rgba(0,0,0,.35);padding:6px 12px;border-radius:99px;transition:opacity 1s}
+@media (max-aspect-ratio:4/3){.g2,.g3,.g4,.g-5-7,.g-7-5{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="bg3d"></canvas>
+<div class="vignette"></div>
+<div class="help" id="help">← → ou espace pour naviguer · F plein écran</div>
+
+<main class="deck" id="deck">
+
+<!-- 1 TITRE -->
+<section class="slide" data-scene="hero">
+  <div class="logos"><img src="assets/logo_emsi.png" alt="EMSI"><img src="assets/logo_honoris.png" alt="Honoris"></div>
+  <div class="kicker rise">Projet 1 · IA générative visuelle</div>
+  <h1 class="rise">Restaurer le patrimoine<br>par <span class="gold">inpainting</span></h1>
+  <p class="lead rise mt2">Compléter la partie manquante d'un zellige marocain et proposer <strong>plusieurs restaurations cohérentes</strong>.</p>
+  <div class="hero-team rise">
+    <div><small>Réalisé par</small>Alae Lahbichi · Haythame Benladoul · Mohamed Rayan Souleimani</div>
+    <div><small>Encadré par</small>Mohammed El Hassouni</div>
+    <div><small>Année</small>2026 – 2027</div>
+  </div>
+</section>
+
+<!-- 2 PROBLEME -->
+<section class="slide" data-scene="field">
+  <div class="kicker rise">Le problème</div>
+  <h2 class="rise">Un zellige abîmé : que mettre dans le trou ?</h2>
+  <div class="grid g-7-5 rise">
+    <div>
+      <ul class="clean">
+        <li>Les zelliges et manuscrits se dégradent : carreaux tombés, taches, fissures.</li>
+        <li>L'<strong>inpainting</strong> reconstruit la zone manquante à partir du reste de l'image.</li>
+        <li>Il n'y a <strong>pas une seule bonne réponse</strong> : plusieurs motifs sont plausibles.</li>
+        <li>But : un modèle qui donne <strong>4 propositions</strong> variées, tient sur un GPU de 12 Go et se compare à une méthode simple.</li>
+      </ul>
+    </div>
+    <div class="card accent">
+      <h3>Les 4 missions du sujet</h3>
+      <p class="mt1">① Petit jeu de zelliges libres de droits<br>② Zones manquantes artificielles<br>③ Comparer <strong>méthode simple</strong>, <strong>GAN</strong>, <strong>VQ-VAE + PixelCNN</strong><br>④ Effet de la <strong>taille du trou</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 DONNEES -->
+<section class="slide" data-scene="field">
+  <div class="kicker rise">Données</div>
+  <h2 class="rise wide">Moroccan Zellige (Kaggle) · <span id="n-images">1 560</span> images</h2>
+  <div class="grid g4 rise">
+    <div class="stat"><span class="num" id="n-train">1 092</span><span class="lbl">entraînement (70 %)</span></div>
+    <div class="stat"><span class="num" id="n-val">234</span><span class="lbl">validation (15 %)</span></div>
+    <div class="stat"><span class="num" id="n-test">234</span><span class="lbl">test (15 %)</span></div>
+    <div class="stat"><span class="num">128²</span><span class="lbl">pixels par image</span></div>
+  </div>
+  <div class="figure rise mt2"><img src="assets/dataset_strip.jpg" alt="Exemples du jeu de données"></div>
+  <p class="cap rise">Zelliges marocains (63 %) et autres carreaux décoratifs (37 %). Licence DbCL-1.0, découpage aléatoire fixé (graine 42).</p>
+</section>
+
+<!-- 4 MASQUES -->
+<section class="slide" data-scene="float">
+  <div class="kicker rise">Préparation</div>
+  <div class="grid g-5-7" style="align-items:center">
+    <div>
+      <h2 class="rise">On abîme les images nous-mêmes</h2>
+      <ul class="clean rise">
+        <li><strong>3 formes</strong> : carré aléatoire, traits irréguliers, carré central.</li>
+        <li><strong>3 tailles</strong> : 10 %, 20 %, 40 % de l'image.</li>
+        <li>On garde l'original : on peut <strong>mesurer</strong> l'erreur.</li>
+        <li>Entraînement : masque tiré au hasard. Test : <strong>mêmes masques</strong> pour toutes les méthodes.</li>
+      </ul>
+    </div>
+    <div class="figure rise" style="max-width:min(40vw,60vh);justify-self:center"><img src="assets/masques.png" alt="Masques"></div>
+  </div>
+</section>
+
+<!-- 5 TROIS METHODES -->
+<section class="slide" data-scene="field">
+  <div class="kicker rise">Méthodes</div>
+  <h2 class="rise wide">Trois approches, de la plus simple à la plus riche</h2>
+  <div class="grid g3 rise">
+    <div class="card"><span class="tag" style="background:rgba(51,140,237,.18);color:#7db7f5">Baseline</span>
+      <h3>OpenCV Telea</h3><p>Propage les couleurs des bords vers l'intérieur. <strong>Aucun apprentissage</strong>, très rapide.</p>
+      <p class="mt1 muted">0 paramètre</p></div>
+    <div class="card"><span class="tag" style="background:rgba(231,102,36,.18);color:#f3a27a">Adversarial</span>
+      <h3>GAN</h3><p>Un <strong>générateur U-Net</strong> remplit le trou ; un <strong>discriminateur</strong> juge si le résultat a l'air réel.</p>
+      <p class="mt1 muted" id="p-gan">9,7 M paramètres</p></div>
+    <div class="card accent"><span class="tag" style="background:rgba(0,168,136,.18);color:#5fd6bd">Probabiliste</span>
+      <h3>VQ-VAE + PixelCNN</h3><p>L'image devient une <strong>grille de codes</strong> ; le PixelCNN <strong>tire au sort</strong> les codes manquants → plusieurs propositions.</p>
+      <p class="mt1 muted" id="p-vq">8,4 M paramètres</p></div>
+  </div>
+</section>
+
+<!-- 6 VQ-VAE -->
+<section class="slide" data-scene="grid">
+  <div class="kicker rise">VQ-VAE + PixelCNN · étape 1</div>
+  <div class="grid g-7-5" style="align-items:center">
+    <div>
+      <h2 class="rise">Le VQ-VAE transforme l'image en « mots visuels »</h2>
+      <div class="pipeline rise">
+        <div class="step"><b>Image</b><span>128 × 128 × 3</span></div><div class="arrow">→</div>
+        <div class="step"><b>Encodeur</b><span>2 convolutions ÷2</span></div><div class="arrow">→</div>
+        <div class="step"><b>Grille de codes</b><span>32 × 32 indices<br>parmi 512</span></div><div class="arrow">→</div>
+        <div class="step"><b>Décodeur</b><span>image 128²</span></div>
+      </div>
+      <ul class="clean rise mt2">
+        <li>Chaque code = un petit motif de 4 × 4 pixels appris (dictionnaire de <strong>512 vecteurs</strong>).</li>
+        <li>Dictionnaire mis à jour par moyenne mobile ; codes inutilisés relancés → <strong id="ppl">~440</strong> codes utilisés.</li>
+      </ul>
+    </div>
+    <div class="figure rise"><img src="assets/vqvae_reconstruction.png" alt="Reconstruction VQ-VAE"></div>
+  </div>
+</section>
+
+<!-- 7 PIXELCNN -->
+<section class="slide" data-scene="grid">
+  <div class="kicker rise">VQ-VAE + PixelCNN · étape 2</div>
+  <div class="grid g-7-5" style="align-items:center">
+    <div>
+      <h2 class="rise">Le PixelCNN remplit les codes un par un</h2>
+      <ul class="clean rise">
+        <li>Ordre de lecture : ligne par ligne, de gauche à droite.</li>
+        <li>Chaque code manquant est <strong>tiré au sort</strong> selon une loi de probabilité sur les 512 codes.</li>
+        <li><strong>Conditionné</strong> par les codes connus autour du trou (réseau à convolutions dilatées) : il voit aussi ce qu'il y a <em>en dessous</em>.</li>
+        <li>4 tirages différents → <strong>4 propositions</strong>. Température <strong id="temp">T</strong> choisie sur la validation.</li>
+      </ul>
+    </div>
+    <div class="center" style="display:flex;flex-direction:column">
+      <div class="codegrid rise" id="codegrid"></div>
+      <p class="cap">Animation : les codes du trou sont tirés dans l'ordre de lecture.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 GAN -->
+<section class="slide" data-scene="float">
+  <div class="kicker rise">GAN</div>
+  <h2 class="rise wide">Deux réseaux en compétition</h2>
+  <div class="pipeline rise">
+    <div class="step"><b>Image masquée</b><span>+ masque + bruit</span></div><div class="arrow">→</div>
+    <div class="step" style="border-color:rgba(231,102,36,.5)"><b>Générateur U-Net</b><span>convolutions dilatées<br>9,7 M paramètres</span></div><div class="arrow">→</div>
+    <div class="step"><b>Image complétée</b><span>trou rempli, reste inchangé</span></div><div class="arrow">→</div>
+    <div class="step" style="border-color:rgba(231,102,36,.5)"><b>Discriminateur</b><span>PatchGAN : chaque patch<br>« vrai » ou « faux » ?</span></div>
+  </div>
+  <div class="grid g3 rise mt3">
+    <div class="card"><h3>Perte L1</h3><p>Ressembler à l'original (poids ×6 dans le trou).</p></div>
+    <div class="card"><h3>Perte adversariale</h3><p>Tromper le discriminateur (hinge, normalisation spectrale).</p></div>
+    <div class="card"><h3>Limite attendue</h3><p>Le générateur tend à <strong>ignorer le bruit</strong> : une seule réponse.</p></div>
+  </div>
+</section>
+
+<!-- 9 PROTOCOLE -->
+<section class="slide" data-scene="field">
+  <div class="kicker rise">Protocole d'évaluation</div>
+  <h2 class="rise wide">Comment on mesure une restauration</h2>
+  <div class="grid g4 rise">
+    <div class="card"><h3>PSNR du trou ↑</h3><p>Fidélité pixel à pixel, mesurée <strong>dans la zone restaurée</strong>.</p></div>
+    <div class="card"><h3>SSIM ↑</h3><p>Ressemblance des structures sur toute l'image.</p></div>
+    <div class="card"><h3>LPIPS ↓</h3><p>Distance <strong>perçue</strong> par un réseau profond, proche du jugement humain.</p></div>
+    <div class="card"><h3>Diversité ↑</h3><p>LPIPS moyen entre les 4 propositions d'une même image.</p></div>
+  </div>
+  <p class="rise mt2"><span class="pill">Test : <b id="n-eval">120</b> images × 3 formes × 3 tailles</span>&nbsp; <span class="pill">Même masque pour les 3 méthodes</span>&nbsp; <span class="pill">Temps &amp; mémoire GPU mesurés</span></p>
+</section>
+
+<!-- 10 RESULTATS TABLE -->
+<section class="slide" data-scene="float">
+  <div class="kicker rise">Résultats chiffrés</div>
+  <h2 class="rise wide">Moyenne sur les 3 formes de masque</h2>
+  <div class="card rise" style="padding:1.5vh 1.2vw"><table class="res" id="restable"></table></div>
+  <p class="cap rise">● meilleure valeur par taille de trou. PSNR en dB. Jeu de test, masques identiques pour toutes les méthodes.</p>
+</section>
+
+<!-- 11 COMPARAISON -->
+<section class="slide" data-scene="float">
+  <div class="kicker rise">Comparaison visuelle</div>
+  <div class="grid g-7-5" style="align-items:center">
+    <div class="figure rise"><img src="assets/comparaison.png" alt="Comparaison"></div>
+    <div>
+      <h2 class="rise">Ce que l'on voit</h2>
+      <ul class="clean rise" id="obs-visual"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 12 DIVERSITE -->
+<section class="slide" data-scene="grid">
+  <div class="kicker rise">Plusieurs propositions</div>
+  <div class="grid g-7-5" style="align-items:center">
+    <div class="figure rise"><img src="assets/propositions.png" alt="Propositions"></div>
+    <div>
+      <h2 class="rise">Le point fort de VQ-VAE + PixelCNN</h2>
+      <div class="grid g2 rise">
+        <div class="stat"><span class="num" style="color:var(--c-gan)" id="div-gan">0,00</span><span class="lbl">diversité GAN</span></div>
+        <div class="stat"><span class="num" style="color:var(--c-vq)" id="div-vq">0,00</span><span class="lbl">diversité VQ-VAE + PixelCNN</span></div>
+      </div>
+      <p class="rise mt2">Le GAN redonne <strong>presque la même image</strong> à chaque fois : il ignore le bruit. Le PixelCNN, lui, <strong>tire au sort</strong> les codes et propose de vraies variantes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 13 TAILLE + TEMPERATURE -->
+<section class="slide" data-scene="float">
+  <div class="kicker rise">Effet de la taille du trou</div>
+  <div class="figure rise"><img src="assets/metriques_vs_taille.png" alt="Métriques selon la taille"></div>
+  <div class="grid g2 rise mt2">
+    <p id="obs-size"></p>
+    <p id="obs-temp"></p>
+  </div>
+</section>
+
+<!-- 14 COUT -->
+<section class="slide" data-scene="field">
+  <div class="kicker rise">Coût de calcul</div>
+  <h2 class="rise wide">Vitesse, mémoire, taille des modèles</h2>
+  <div class="card rise" style="padding:1.5vh 1.2vw"><table class="res" id="efftable"></table></div>
+  <div class="grid g3 rise mt2">
+    <div class="stat"><span class="num" id="train-min">~</span><span class="lbl">minutes d'entraînement au total</span></div>
+    <div class="stat"><span class="num">&lt; 12 Go</span><span class="lbl">VRAM : tourne sur Colab / Kaggle (T4)</span></div>
+    <div class="stat"><span class="num" id="pcnn-acc">~</span><span class="lbl">codes masqués bien prédits (validation)</span></div>
+  </div>
+</section>
+
+<!-- 15 ECHECS -->
+<section class="slide" data-scene="float">
+  <div class="kicker rise">Analyse critique</div>
+  <div class="grid g-5-7" style="align-items:center">
+    <div>
+      <h2 class="rise">Où ça échoue</h2>
+      <ul class="clean rise">
+        <li><strong>Grands trous (40 %)</strong> : plus assez de contexte, le motif global se perd.</li>
+        <li><strong>Symétries</strong> : le modèle ne sait pas qu'une rosace doit être symétrique.</li>
+        <li><strong>Détails fins</strong> : la grille 32 × 32 de codes lisse les joints et les arêtes.</li>
+        <li>PSNR faible pour tous : une restauration plausible n'est pas forcément <strong>identique</strong> à l'original.</li>
+      </ul>
+    </div>
+    <div class="figure rise" style="max-width:min(38vw,62vh);justify-self:center"><img src="assets/echecs.png" alt="Cas d'échec"></div>
+  </div>
+</section>
+
+<!-- 16 DEMO + GITHUB -->
+<section class="slide" data-scene="field">
+  <div class="kicker rise">Livrables</div>
+  <div class="grid g2" style="align-items:start">
+    <div>
+      <h2 class="rise">Démo interactive</h2>
+      <ul class="clean rise">
+        <li>Charger une image, <strong>peindre</strong> la zone abîmée au pinceau.</li>
+        <li>Choisir la méthode → <strong>4 propositions</strong>.</li>
+        <li><span class="mono">python demo/app.py</span> (Gradio) ou dernière cellule du notebook sur Colab.</li>
+        <li><span class="mono">uvicorn demo.api.main:app</span> : API FastAPI + page web, comparaison des 3 méthodes.</li>
+      </ul>
+      <h2 class="rise mt2" style="font-size:clamp(20px,2vw,32px)">Reproductible</h2>
+      <p class="rise"><span class="mono">python -m src.train</span> puis <span class="mono">python -m src.evaluate</span><br>ou le notebook <span class="mono">00_projet_complet.ipynb</span>.</p>
+    </div>
+    <div class="card rise"><div class="tree"><b>Restaurer-le-patrimoine-par-inpainting/</b>
+├── README.md
+├── <b>notebooks/</b>  00_projet_complet · 01 → 05
+├── <b>src/</b>        vqvae · pixelcnn · gan · train · evaluate
+├── <b>configs/</b>    default.yaml
+├── <b>data/</b>       download.py · DATA_CARD · split.csv
+├── <b>results/</b>    figures · metrics.csv · logs
+├── <b>demo/</b>       app.py · api/ (FastAPI)
+├── <b>report/</b>     rapport (docx + pdf)
+└── <b>docs/</b>       licences · fiche modèle · éthique</div></div>
+  </div>
+</section>
+
+<!-- 17 ETHIQUE -->
+<section class="slide" data-scene="float">
+  <div class="kicker rise">Éthique &amp; limites</div>
+  <h2 class="rise wide">Une proposition, pas une vérité</h2>
+  <div class="grid g3 rise">
+    <div class="card"><h3>Transparence</h3><p>Une image restaurée par IA doit être <strong>signalée</strong> ; on garde toujours l'original.</p></div>
+    <div class="card"><h3>Patrimoine</h3><p>Outil d'aide pour visualiser des hypothèses ; la vraie restauration reste celle des <strong>maâlems</strong> et des experts.</p></div>
+    <div class="card"><h3>Biais</h3><p>37 % d'azulejos dans les données : risque de « couleurs portugaises » sur un zellige. Styles régionaux non distingués.</p></div>
+  </div>
+</section>
+
+<!-- 18 CONCLUSION -->
+<section class="slide" data-scene="hero">
+  <div class="kicker rise">Conclusion</div>
+  <h2 class="rise wide">Ce qu'il faut retenir</h2>
+  <div class="grid g3 rise" id="takeaways"></div>
+  <p class="rise mt3"><span class="pill">Perspectives</span>&nbsp; images 256², transformeur masqué (MaskGIT) à la place du PixelCNN, contrainte de symétrie, ajout de manuscrits Wikimedia.</p>
+</section>
+
+<!-- 19 MERCI -->
+<section class="slide center" data-scene="hero">
+  <div class="big-q rise">Merci</div>
+  <p class="lead rise mt1" style="margin:0 auto">Questions ?</p>
+  <p class="rise mt3 muted">github.com/AlaeLahbichi/Restaurer-le-patrimoine-par-inpainting-</p>
+</section>
+
+</main>
+
+<div class="chrome"><div class="bar" id="bar"></div></div>
+<div class="footer"><span>EMSI · IA générative visuelle · Projet 1</span><span id="count">1 / 19</span></div>
+<div class="nav"><button id="prev" aria-label="Précédent">‹</button><button id="next" aria-label="Suivant">›</button></div>
+
+<script src="data.js"></script>
+<script>
+/* contenu piloté par les résultats (data.js) */
+const D = window.DATA || null;
+const L = {opencv:"OpenCV (Telea)", gan:"GAN", vqvae_pixelcnn:"VQ-VAE + PixelCNN"};
+const C = {opencv:"var(--c-opencv)", gan:"var(--c-gan)", vqvae_pixelcnn:"var(--c-vq)"};
+const fr = (x, d=2) => Number(x).toLocaleString("fr-FR", {minimumFractionDigits:d, maximumFractionDigits:d});
+const $ = id => document.getElementById(id);
+if (D) {
+  const s = D.split;
+  $("n-images").textContent = (s.train+s.val+s.test).toLocaleString("fr-FR");
+  $("n-train").textContent = s.train.toLocaleString("fr-FR"); $("n-val").textContent = s.val; $("n-test").textContent = s.test;
+  $("n-eval").textContent = D.n_eval;
+  $("temp").textContent = "= " + fr(D.temperature, 1);
+  $("ppl").textContent = "~" + Math.round(D.perplexity);
+  $("p-gan").textContent = fr(D.params.gan, 1) + " M paramètres";
+  $("p-vq").textContent = fr(D.params.vqvae_pixelcnn, 1) + " M paramètres";
+  $("div-gan").textContent = fr(D.diversity.gan, 3);
+  $("div-vq").textContent = fr(D.diversity.vqvae_pixelcnn, 3);
+  $("train-min").textContent = Math.round(D.train_minutes);
+  $("pcnn-acc").textContent = Math.round(D.pixelcnn_acc*100) + " %";
+  const cols = [["psnr_hole","PSNR trou ↑",2,1],["ssim","SSIM ↑",3,1],["lpips","LPIPS ↓",3,-1],["diversity_lpips","Diversité ↑",3,1]];
+  let h = "<tr><th>Méthode</th><th>Trou</th>" + cols.map(c=>`<th>${c[1]}</th>`).join("") + "</tr>";
+  for (const r of D.ratios) {
+    const rows = D.metrics.filter(m=>m.ratio===r);
+    const best = {}; cols.forEach(([k,,,dir]) => best[k] = dir>0 ? Math.max(...rows.map(x=>x[k])) : Math.min(...rows.map(x=>x[k])));
+    for (const m of rows) {
+      h += `<tr><td><span class="dot" style="background:${C[m.method]}"></span>${L[m.method]}</td><td>${Math.round(r*100)} %</td>` +
+        cols.map(([k,,d]) => `<td class="${Math.abs(m[k]-best[k])<1e-9?"best":""}">${fr(m[k],d)}</td>`).join("") + "</tr>";
+    }
+  }
+  $("restable").innerHTML = h;
+  let e = "<tr><th>Méthode</th><th>Paramètres</th><th>4 propositions (s)</th><th>Mémoire GPU (Mo)</th></tr>";
+  for (const m of D.efficiency) e += `<tr><td><span class="dot" style="background:${C[m.method]}"></span>${L[m.method]}</td><td>${m.params_M?fr(m.params_M,1)+" M":"0"}</td><td>${fr(m.seconds_4_proposals, m.seconds_4_proposals<0.1?3:2)}</td><td>${m.memory_MB?Math.round(m.memory_MB).toLocaleString("fr-FR"):"—"}</td></tr>`;
+  $("efftable").innerHTML = e;
+  $("obs-visual").innerHTML = D.text.visual.map(t=>`<li>${t}</li>`).join("");
+  $("obs-size").innerHTML = D.text.size; $("obs-temp").innerHTML = D.text.temp;
+  $("takeaways").innerHTML = D.text.takeaways.map(([t,b])=>`<div class="card accent"><h3>${t}</h3><p>${b}</p></div>`).join("");
+}
+
+/* navigation */
+const slides = [...document.querySelectorAll(".slide")];
+let cur = 0;
+function go(i){
+  cur = Math.max(0, Math.min(slides.length-1, i));
+  slides.forEach((s,k)=>s.classList.toggle("active", k===cur));
+  $("bar").style.width = ((cur+1)/slides.length*100)+"%";
+  $("count").textContent = `${cur+1} / ${slides.length}`;
+  if (window.setScene) window.setScene(slides[cur].dataset.scene);
+  if (slides[cur].querySelector("#codegrid")) runCodeGrid();
+  history.replaceState(null, "", "#"+(cur+1));
+}
+addEventListener("keydown", e=>{
+  if (["ArrowRight","PageDown"," ","Enter"].includes(e.key)) {e.preventDefault(); go(cur+1);}
+  if (["ArrowLeft","PageUp","Backspace"].includes(e.key)) {e.preventDefault(); go(cur-1);}
+  if (e.key==="Home") go(0); if (e.key==="End") go(slides.length-1);
+  if (e.key==="f"||e.key==="F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+});
+$("next").onclick=()=>go(cur+1); $("prev").onclick=()=>go(cur-1);
+let tx=null; addEventListener("touchstart",e=>tx=e.touches[0].clientX);
+addEventListener("touchend",e=>{if(tx===null)return; const d=e.changedTouches[0].clientX-tx; if(Math.abs(d)>50) go(cur+(d<0?1:-1)); tx=null;});
+setTimeout(()=>$("help").style.opacity=0, 4000);
+
+/* grille de codes animée (diapo PixelCNN) */
+const PAL = ["#0f8a64","#1d4e89","#d9a441","#f3efe6","#1b1b1b","#c2553a","#2f6fd6","#7fb7a3"];
+let gridTimer = null;
+function runCodeGrid(){
+  const g = $("codegrid"); clearInterval(gridTimer); g.innerHTML = "";
+  const N = 16, cells = [];
+  const codeAt = (r,c) => { const a = Math.abs(r-7.5)+Math.abs(c-7.5); const b = (r+c)%4, d = Math.abs(r-c)%5;
+    return PAL[(Math.floor(a/2) + (b===0?3:0) + (d===0?1:0)) % PAL.length]; };
+  for (let r=0;r<N;r++) for (let c=0;c<N;c++){
+    const i = document.createElement("i"); const hole = r>=5&&r<11&&c>=4&&c<12;
+    i.style.setProperty("--c", codeAt(r,c)); if (hole) i.classList.add("hole");
+    g.appendChild(i); if (hole) cells.push(i);
+  }
+  let k = 0;
+  gridTimer = setInterval(()=>{
+    if (k>=cells.length){ clearInterval(gridTimer); setTimeout(()=>{ if(slides[cur].querySelector("#codegrid")) runCodeGrid(); }, 2200); return; }
+    const el = cells[k++]; el.classList.remove("hole"); el.classList.add("pop");
+    if (Math.random()<.18) el.style.setProperty("--c", PAL[Math.floor(Math.random()*PAL.length)]);
+  }, 70);
+}
+const start = parseInt(location.hash.slice(1)) - 1;
+go(isNaN(start) ? 0 : start);
+</script>
+
+<script src="lib/scene3d.bundle.js"></script>
+</body>
+</html>
