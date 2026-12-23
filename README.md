@@ -101,7 +101,7 @@ Les poids des modèles (`checkpoints/`) et les images (`data/raw/`) ne sont pas 
 
 ## Documents
 
-- [Rapport (PDF)](report/rapport_inpainting_zellige.pdf)
+- [Rapport complet (PDF, 39 pages)](report/rapport_inpainting_zellige.pdf) · [version courte (PDF)](report/rapport_court_inpainting_zellige.pdf)
 - [Fiche des données](data/DATA_CARD.md) · [Fiche du modèle](docs/MODEL_CARD.md) · [Licences](docs/LICENCES.md) · [Réflexion éthique](docs/ETHIQUE.md)
 
 ## Références

@@ -1,6 +1,6 @@
 """Génère le rapport (DOCX + PDF) dans le style du compte rendu EMSI.
 Les chiffres viennent de results/ via scripts/summary.py.
-Usage : python report/build_report.py"""
+Version courte (6-8 pages demandées par le sujet). Usage : python report/build_report_court.py"""
 import os
 import re
 import subprocess
@@ -23,7 +23,7 @@ from report_text import CONCLUSION, FAILURES, MASK_COMMENT, VISUAL  # noqa: E402
 
 FIG = os.path.join(ROOT, "results", "figures")
 ASSETS = os.path.join(HERE, "assets")
-OUT_DOCX = os.path.join(HERE, "rapport_inpainting_zellige.docx")
+OUT_DOCX = os.path.join(HERE, "rapport_court_inpainting_zellige.docx")
 
 SLATE = RGBColor(0x31, 0x3D, 0x4F)
 NAVY = RGBColor(0x1F, 0x38, 0x63)
