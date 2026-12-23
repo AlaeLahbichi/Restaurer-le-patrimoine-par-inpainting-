@@ -116,7 +116,9 @@ async def inpaint(image: UploadFile = File(...), mask: UploadFile = File(...),
     n = max(1, min(n, 8))
     img = np.asarray(square_crop(read_image(await image.read()).convert("RGB"), Image.BICUBIC))
     mimg = read_image(await mask.read())
-    mimg = mimg.getchannel("A") if mimg.mode in ("RGBA", "LA") else mimg.convert("L")
+    alpha = mimg.getchannel("A") if mimg.mode in ("RGBA", "LA") else None
+    # l'alpha ne compte que s'il varie (PNG transparent) ; un PNG opaque se lit en niveaux de gris
+    mimg = alpha if alpha is not None and alpha.getextrema()[0] < 255 else mimg.convert("L")
     m = np.asarray(square_crop(mimg, Image.NEAREST)) > 127
     if m.sum() == 0:
         raise HTTPException(400, "le masque est vide : dessinez la zone à restaurer")
