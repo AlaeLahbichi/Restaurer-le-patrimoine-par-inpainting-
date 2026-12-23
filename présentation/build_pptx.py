@@ -173,16 +173,17 @@ def main():
     # 1 titre
     s = new_slide()
     s.shapes.add_picture(os.path.join(A, "zellige_deco.png"), Inches(7.9), Inches(0.9), Inches(5.6))
-    rect(s, Inches(0.7), Inches(0.5), Inches(4.6), Inches(0.75), RGBColor(255, 255, 255), radius=0.15)
-    s.shapes.add_picture(os.path.join(A, "logo_emsi.png"), Inches(0.85), Inches(0.6), height=Inches(0.55))
-    s.shapes.add_picture(os.path.join(A, "logo_honoris.png"), Inches(3.85), Inches(0.6), height=Inches(0.55))
+    rect(s, Inches(0.7), Inches(0.45), Inches(6.6), Inches(1.05), RGBColor(255, 255, 255), radius=0.12)
+    s.shapes.add_picture(os.path.join(A, "logo_emsi.png"), Inches(0.9), Inches(0.58), height=Inches(0.8))
+    s.shapes.add_picture(os.path.join(A, "logo_honoris.png"), Inches(5.05), Inches(0.58), height=Inches(0.8))
     textbox(s, Inches(0.7), Inches(2.0), Inches(7), Inches(0.4), "PROJET 1 · IA GÉNÉRATIVE VISUELLE", 13, GOLD, bold=True)
     textbox(s, Inches(0.7), Inches(2.45), Inches(7.4), Inches(1.9), "Restaurer le patrimoine\npar inpainting", 42, INK, TITLE_FONT, bold=True)
     textbox(s, Inches(0.7), Inches(4.5), Inches(6.8), Inches(0.9),
             "Compléter la partie manquante d'un zellige marocain et proposer **plusieurs restaurations cohérentes**.", 19)
     textbox(s, Inches(0.7), Inches(5.5), Inches(7), Inches(1.2),
             "RÉALISÉ PAR\n**Alae Lahbichi · Haythame Benladoul · Mohamed Rayan Souleimani**", 13, INK3)
-    textbox(s, Inches(0.7), Inches(6.25), Inches(7), Inches(0.6), "ENCADRÉ PAR  **Mohammed El Hassouni**   ·   2026 – 2027", 13, INK3)
+    textbox(s, Inches(0.7), Inches(6.25), Inches(7.4), Inches(0.6),
+            "ENCADRÉ PAR  **Pr. Mohammed El Hassouni**   ·   5ᵉ année IASDR 4 – SG 2   ·   2026 – 2027", 13, INK3)
 
     # 2 problème
     s = new_slide("Le problème", "Un zellige abîmé : que mettre dans le trou ?")
@@ -365,9 +366,14 @@ def main():
 
     # 19 merci
     s = new_slide()
-    s.shapes.add_picture(os.path.join(A, "zellige_deco.png"), Inches(4.67), Inches(0.5), Inches(4))
-    textbox(s, 0, Inches(4.4), W, Inches(1.2), "Merci", 60, INK, TITLE_FONT, bold=True, align=PP_ALIGN.CENTER)
-    textbox(s, 0, Inches(5.5), W, Inches(0.5), "Questions ?", 22, INK2, align=PP_ALIGN.CENTER)
+    rect(s, Inches(3.67), Inches(0.9), Inches(6), Inches(1.0), RGBColor(255, 255, 255), radius=0.12)
+    s.shapes.add_picture(os.path.join(A, "logo_emsi.png"), Inches(3.87), Inches(1.03), height=Inches(0.74))
+    s.shapes.add_picture(os.path.join(A, "logo_honoris.png"), Inches(7.6), Inches(1.03), height=Inches(0.74))
+    textbox(s, 0, Inches(2.6), W, Inches(1.3), "Merci de votre attention", 54, INK, TITLE_FONT, bold=True, align=PP_ALIGN.CENTER)
+    textbox(s, 0, Inches(4.0), W, Inches(0.5), "Place à vos questions.", 22, INK2, align=PP_ALIGN.CENTER)
+    textbox(s, 0, Inches(4.9), W, Inches(0.9),
+            "**Alae Lahbichi · Haythame Benladoul · Mohamed Rayan Souleimani**\nEncadré par Pr. Mohammed El Hassouni", 16, INK2,
+            align=PP_ALIGN.CENTER)
     textbox(s, 0, Inches(6.2), W, Inches(0.4), "github.com/AlaeLahbichi/Restaurer-le-patrimoine-par-inpainting-", 13, INK3, align=PP_ALIGN.CENTER)
 
     out = os.path.join(HERE, "presentation_soutenance.pptx")
