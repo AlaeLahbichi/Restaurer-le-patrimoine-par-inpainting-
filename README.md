@@ -44,6 +44,8 @@ Dans la 3ᵉ cellule : `TRAIN = "auto"` n'entraîne que les modèles absents de 
 
 `uvicorn demo.api.main:app --port 8000` puis ouvrir http://localhost:8000 : charger une image, peindre la zone abîmée (ou générer un masque carré / irrégulier / central), choisir la méthode ou « Comparer les 3 », obtenir les propositions. Documentation interactive sur `/docs`.
 
+🎬 **Vidéo de démonstration** (2 min 27) : [demo/video_demo_plateforme.mp4](demo/video_demo_plateforme.mp4) — chargement d'une image, les trois formes de masque (10 / 20 / 40 %), masque peint à la main, chaque modèle seul puis la comparaison des trois sur plusieurs zelliges.
+
 | Route | Rôle |
 |---|---|
 | `GET /api/health` | état, device, température PixelCNN retenue |
