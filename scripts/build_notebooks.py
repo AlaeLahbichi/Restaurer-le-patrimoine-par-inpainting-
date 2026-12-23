@@ -60,6 +60,9 @@ import torch.nn as nn, torch.nn.functional as F
 import matplotlib.pyplot as plt
 from IPython.display import Image as IPImage, display
 
+if os.path.basename(os.getcwd()) == "notebooks":   # travailler depuis la racine du dépôt
+    os.chdir("..")
+
 TRAIN = "auto"          # "auto" : n'entraîne que les modèles sans poids dans checkpoints/ ; True : tout réentraîner ; False : jamais
 MAX_MINUTES = None      # limite de temps par modèle (ex. 20 sur Colab)
 

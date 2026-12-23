@@ -20,3 +20,8 @@ graphify-out/
 Projet_etudiant_IA_generative_visuelle.pdf
 WhatsApp*.jpeg
 rapport/compterendu_*
+
+# sorties créées si un notebook est lancé depuis notebooks/
+notebooks/data/
+notebooks/results/
+notebooks/checkpoints/
