@@ -29,7 +29,7 @@ W, H = Inches(13.333), Inches(7.5)
 prs = Presentation()
 prs.slide_width, prs.slide_height = W, H
 BLANK = prs.slide_layouts[6]
-N_SLIDES = 19
+N_SLIDES = 20
 count = [0]
 
 
@@ -185,7 +185,28 @@ def main():
     textbox(s, Inches(0.7), Inches(6.25), Inches(7.4), Inches(0.6),
             "ENCADRÉ PAR  **Pr. Mohammed El Hassouni**   ·   5ᵉ année IASDR 4 – SG 2   ·   2026 – 2027", 13, INK3)
 
-    # 2 problème
+    # 2 plan
+    s = new_slide("Plan de la présentation", "Cinq étapes, du problème à la conclusion")
+    parts = [("01", "Contexte &\ndonnées", ["Le problème", "Jeu Moroccan Zellige", "Masques 10 · 20 · 40 %"], "3 – 5"),
+             ("02", "Méthodes", ["OpenCV Telea (baseline)", "VQ-VAE + PixelCNN", "GAN U-Net + PatchGAN"], "6 – 9"),
+             ("03", "Évaluation &\nrésultats", ["Protocole et métriques", "Chiffres et visuels", "Diversité, taille du trou, coût"], "10 – 15"),
+             ("04", "Analyse &\ndémo", ["Où ça échoue", "Démo interactive", "Reproductibilité"], "16 – 17"),
+             ("05", "Éthique &\nconclusion", ["Une proposition, pas une vérité", "Ce qu'il faut retenir"], "18 – 19")]
+    cw, gap, y0 = Inches(2.24), Inches(0.24), Inches(2.1)
+    rect(s, Inches(1.2), y0 + Inches(0.6), Inches(10.9), Inches(0.03), GOLD, shape=MSO_SHAPE.RECTANGLE)
+    for i, (n, t, items, sl) in enumerate(parts):
+        x = Inches(0.7) + i * (cw + gap)
+        rect(s, x, y0, cw, Inches(4.3), CARD, LINE)
+        rect(s, x, y0, cw, Inches(0.06), GOLD, shape=MSO_SHAPE.RECTANGLE)
+        c = s.shapes.add_shape(MSO_SHAPE.OVAL, x + Inches(0.22), y0 + Inches(0.28), Inches(0.66), Inches(0.66))
+        c.fill.solid(); c.fill.fore_color.rgb = BG; c.line.color.rgb = GOLD; c.line.width = Pt(2); c.shadow.inherit = False
+        textbox(s, x + Inches(0.22), y0 + Inches(0.28), Inches(0.66), Inches(0.66), n, 18, GOLD, TITLE_FONT, bold=True,
+                align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+        textbox(s, x + Inches(0.22), y0 + Inches(1.1), cw - Inches(0.4), Inches(0.8), t, 18, INK, TITLE_FONT, bold=True)
+        bullets(s, x + Inches(0.22), y0 + Inches(1.95), cw - Inches(0.4), items, 13, gap=0.06)
+        textbox(s, x + Inches(0.22), y0 + Inches(3.8), cw - Inches(0.4), Inches(0.3), f"DIAPOS {sl}", 10, INK3, bold=True)
+
+    # 3 problème
     s = new_slide("Le problème", "Un zellige abîmé : que mettre dans le trou ?")
     bullets(s, Inches(0.7), Inches(2.0), Inches(7.2), [
         "Les zelliges et manuscrits se dégradent : carreaux tombés, taches, fissures.",
