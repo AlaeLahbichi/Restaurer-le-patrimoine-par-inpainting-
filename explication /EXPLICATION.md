@@ -207,7 +207,7 @@ Comme un **outil d'aide** : il propose plusieurs hypothèses, et un restaurateur
 - de vraies photos de zelliges abîmés, évaluées par des artisans.
 
 **Est-ce que ça tient sur Colab ?**
-Oui. L'inférence utilise moins de 0,5 Go et l'entraînement complet prend environ 2 h sur un GPU T4. Le notebook `00_projet_complet.ipynb` est autonome.
+Oui. L'inférence utilise moins de 0,5 Go et l'entraînement complet a pris environ 2 h sur notre Mac M3 Pro (non mesuré sur T4). Le notebook `00_projet_complet.ipynb` est autonome.
 
 ---
 

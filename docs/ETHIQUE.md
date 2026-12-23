@@ -34,4 +34,4 @@ Ces risques restent faibles avec un modèle 128 × 128 entraîné sur des motifs
 
 ## 6. Coût environnemental
 
-Entraînement total d'environ 1 h 30 sur un GPU portable (Apple M3 Pro) ou un GPU T4. Pas de grand modèle pré-entraîné. L'empreinte est faible.
+Entraînement total d'environ 2 h sur un GPU portable (Apple M3 Pro). Pas de grand modèle pré-entraîné. L'empreinte est faible.

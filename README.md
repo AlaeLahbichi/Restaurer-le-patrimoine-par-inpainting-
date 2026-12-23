@@ -30,7 +30,7 @@ python data/download.py          # jeu Moroccan Zellige (Kaggle, ~37 Mo) → dat
 ## Lancer
 
 ```bash
-python -m src.train --model all  # VQ-VAE → PixelCNN, puis GAN  (~1 h 30 sur GPU T4 / Apple M3)
+python -m src.train --model all  # VQ-VAE → PixelCNN, puis GAN  (~2 h sur Apple M3 Pro)
 python -m src.evaluate           # température sur la validation, métriques, figures → results/
 python demo/app.py               # démo Gradio : peindre la zone abîmée → 4 propositions
 uvicorn demo.api.main:app --port 8000   # API FastAPI + interface web → http://localhost:8000
@@ -44,7 +44,7 @@ Dans la 3ᵉ cellule : `TRAIN = "auto"` n'entraîne que les modèles absents de 
 
 `uvicorn demo.api.main:app --port 8000` puis ouvrir http://localhost:8000 : charger une image, peindre la zone abîmée (ou générer un masque carré / irrégulier / central), choisir la méthode ou « Comparer les 3 », obtenir les propositions. Documentation interactive sur `/docs`.
 
-🎬 **Vidéo de démonstration** (2 min 27) : [demo/video_demo_plateforme.mp4](demo/video_demo_plateforme.mp4) — chargement d'une image, les trois formes de masque (10 / 20 / 40 %), masque peint à la main, chaque modèle seul puis la comparaison des trois sur plusieurs zelliges.
+🎬 **Vidéo de démonstration** (2 min 35) : [demo/video_demo_plateforme.mp4](demo/video_demo_plateforme.mp4) — chargement d'une image, les trois formes de masque (10 / 20 / 40 %), masque peint à la main, chaque modèle seul puis la comparaison des trois sur plusieurs zelliges.
 
 | Route | Rôle |
 |---|---|
@@ -103,6 +103,7 @@ Les poids des modèles (`checkpoints/`) et les images (`data/raw/`) ne sont pas 
 
 ## Documents
 
+- [Fiche de révision (PDF, 8 pages)](explication%20/FICHE_REVISION.pdf) : tout le pipeline, avec code couleur et schémas
 - [Rapport complet (PDF, 39 pages)](report/rapport_inpainting_zellige.pdf) · [version courte (PDF)](report/rapport_court_inpainting_zellige.pdf)
 - [Fiche des données](data/DATA_CARD.md) · [Fiche du modèle](docs/MODEL_CARD.md) · [Licences](docs/LICENCES.md) · [Réflexion éthique](docs/ETHIQUE.md)
 
